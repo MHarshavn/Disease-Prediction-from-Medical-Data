@@ -1,0 +1,17 @@
+feature,feature_value,shap_value
+age,85,0.0
+gender,Male,-0.11259764407312726
+polyuria,Yes,0.23883414933845634
+polydipsia,Yes,0.3262996323880938
+sudden_weight_loss,Yes,0.1784090913625149
+weakness,Yes,0.13194270201466038
+polyphagia,Yes,0.0
+genital_thrush,Yes,0.09795086791626169
+visual_blurring,Yes,0.05150669426418042
+itching,Yes,0.0
+irritability,No,0.02554625184381707
+delayed_healing,Yes,0.0
+partial_paresis,Yes,0.061474208897430264
+muscle_stiffness,Yes,-0.1552144055333252
+alopecia,No,0.0
+obesity,No,0.0
