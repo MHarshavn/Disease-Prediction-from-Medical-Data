@@ -1,0 +1,29 @@
+
+# Data processing
+numpy
+pandas
+scipy
+
+# Machine learning
+scikit-learn
+xgboost
+
+# Explainable AI
+shap
+
+# Visualization
+matplotlib
+seaborn
+plotly
+
+# Web application
+streamlit
+
+# Dataset downloading
+ucimlrepo
+
+# Model persistence
+joblib
+
+# Testing
+pytest
