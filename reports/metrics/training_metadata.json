@@ -1,0 +1,12 @@
+{
+    "random_state": 42,
+    "cross_validation_folds": 5,
+    "selection_metric": "cv_roc_auc_mean",
+    "test_size": 0.2,
+    "models_per_dataset": 4,
+    "datasets": [
+        "heart",
+        "diabetes",
+        "breast_cancer"
+    ]
+}
