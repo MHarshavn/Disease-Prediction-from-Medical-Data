@@ -5,8 +5,12 @@ import json
 import joblib
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
 
+import matplotlib
+matplotlib.use("Agg")
+
+import matplotlib.pyplot as plt
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.base import clone
 from sklearn.pipeline import Pipeline
 from sklearn.model_selection import (
@@ -50,8 +54,27 @@ RANDOM_STATE = 42
 N_SPLITS = 5
 
 
-def get_models():
+def get_models(dataset_name):
     """Return the four classification algorithms."""
+
+    if dataset_name == "diabetes":
+        svm_model = SVC(
+            kernel="rbf",
+            C=1.0,
+            class_weight="balanced",
+            random_state=RANDOM_STATE,
+        )
+    else:
+        svm_model = CalibratedClassifierCV(
+            estimator=SVC(
+                kernel="rbf",
+                C=1.0,
+                class_weight="balanced",
+                random_state=RANDOM_STATE,
+            ),
+            method="sigmoid",
+            ensemble=False,
+        )
 
     return {
         "logistic_regression": LogisticRegression(
@@ -60,13 +83,7 @@ def get_models():
             random_state=RANDOM_STATE,
         ),
 
-        "svm": SVC(
-            kernel="rbf",
-            C=1.0,
-            probability=True,
-            class_weight="balanced",
-            random_state=RANDOM_STATE,
-        ),
+        "svm": svm_model,
 
         "random_forest": RandomForestClassifier(
             n_estimators=400,
@@ -87,12 +104,11 @@ def get_models():
         ),
     }
 
-
 def evaluate_model(model, X_test, y_test):
     """Calculate classification metrics."""
 
     predictions = model.predict(X_test)
-    probabilities = model.predict_proba(X_test)[:, 1]
+    scores = get_positive_scores(model, X_test)
 
     return {
         "accuracy": accuracy_score(y_test, predictions),
@@ -105,8 +121,16 @@ def evaluate_model(model, X_test, y_test):
         "f1_score": f1_score(
             y_test, predictions, zero_division=0
         ),
-        "roc_auc": roc_auc_score(y_test, probabilities),
+        "roc_auc": roc_auc_score(y_test, scores),
     }
+
+def get_positive_scores(model, X):
+    """Return positive-class probabilities or decision scores."""
+
+    if hasattr(model, "predict_proba"):
+        return model.predict_proba(X)[:, 1]
+
+    return model.decision_function(X)
 
 
 def save_evaluation_plots(
@@ -119,7 +143,7 @@ def save_evaluation_plots(
     """Save confusion matrix and ROC curve."""
 
     predictions = model.predict(X_test)
-    probabilities = model.predict_proba(X_test)[:, 1]
+    scores = get_positive_scores(model, X_test)
 
     prefix = f"{dataset_name}_{model_name}"
 
@@ -147,7 +171,7 @@ def save_evaluation_plots(
 
     RocCurveDisplay.from_predictions(
         y_test,
-        probabilities,
+        scores,
         ax=ax,
         name=model_name,
     )
@@ -206,7 +230,7 @@ def train_dataset(dataset_name):
     results = []
     trained_models = {}
 
-    for model_name, classifier in get_models().items():
+    for model_name, classifier in get_models(dataset_name).items():
 
         print(f"\nTraining: {model_name}")
 
