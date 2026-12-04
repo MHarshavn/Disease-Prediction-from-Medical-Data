@@ -1,0 +1,77 @@
+{
+    "heart": {
+        "logistic_regression": {
+            "classifier__C": 0.1
+        },
+        "svm": {
+            "classifier__gamma": 0.01,
+            "classifier__C": 10
+        },
+        "random_forest": {
+            "classifier__n_estimators": 200,
+            "classifier__min_samples_split": 2,
+            "classifier__min_samples_leaf": 1,
+            "classifier__max_features": "log2",
+            "classifier__max_depth": 5
+        },
+        "xgboost": {
+            "classifier__subsample": 0.8,
+            "classifier__reg_lambda": 1,
+            "classifier__n_estimators": 500,
+            "classifier__min_child_weight": 5,
+            "classifier__max_depth": 4,
+            "classifier__learning_rate": 0.01,
+            "classifier__colsample_bytree": 1.0
+        }
+    },
+    "diabetes": {
+        "logistic_regression": {
+            "classifier__C": 0.1
+        },
+        "svm": {
+            "classifier__gamma": "scale",
+            "classifier__C": 100
+        },
+        "random_forest": {
+            "classifier__n_estimators": 200,
+            "classifier__min_samples_split": 2,
+            "classifier__min_samples_leaf": 1,
+            "classifier__max_features": "log2",
+            "classifier__max_depth": 5
+        },
+        "xgboost": {
+            "classifier__subsample": 0.8,
+            "classifier__reg_lambda": 10,
+            "classifier__n_estimators": 500,
+            "classifier__min_child_weight": 1,
+            "classifier__max_depth": 2,
+            "classifier__learning_rate": 0.03,
+            "classifier__colsample_bytree": 0.7
+        }
+    },
+    "breast_cancer": {
+        "logistic_regression": {
+            "classifier__C": 1
+        },
+        "svm": {
+            "classifier__gamma": 0.01,
+            "classifier__C": 10
+        },
+        "random_forest": {
+            "classifier__n_estimators": 200,
+            "classifier__min_samples_split": 2,
+            "classifier__min_samples_leaf": 1,
+            "classifier__max_features": "log2",
+            "classifier__max_depth": 5
+        },
+        "xgboost": {
+            "classifier__subsample": 1.0,
+            "classifier__reg_lambda": 1,
+            "classifier__n_estimators": 500,
+            "classifier__min_child_weight": 3,
+            "classifier__max_depth": 5,
+            "classifier__learning_rate": 0.1,
+            "classifier__colsample_bytree": 0.7
+        }
+    }
+}
