@@ -239,3 +239,6 @@ data/raw/
 *.log
 .DS_Store
 Thumbs.db
+
+# SQLite prediction history database
+/data/prediction_history.db

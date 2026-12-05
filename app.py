@@ -4,6 +4,7 @@ import pandas as pd
 import joblib
 import plotly.express as px
 from pathlib import Path
+import sqlite3
 
 # --------------------------------------------------
 # PAGE CONFIGURATION
@@ -20,11 +21,32 @@ ROOT_DIR = Path(__file__).resolve().parent
 from datetime import datetime
 
 # --------------------------------------------------
-# PREDICTION HISTORY
+# PERSISTENT PREDICTION HISTORY - SQLITE
 # --------------------------------------------------
 
-if "prediction_history" not in st.session_state:
-    st.session_state.prediction_history = []
+DATABASE_PATH = ROOT_DIR / "data" / "prediction_history.db"
+
+
+def initialize_prediction_database():
+    """Create the prediction history database and table."""
+
+    DATABASE_PATH.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    with sqlite3.connect(DATABASE_PATH) as connection:
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS prediction_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                date_time TEXT NOT NULL,
+                disease TEXT NOT NULL,
+                predicted_class TEXT NOT NULL,
+                input_values TEXT NOT NULL
+            )
+        """)
+
+        connection.commit()
 
 
 def save_prediction_history(
@@ -32,17 +54,75 @@ def save_prediction_history(
     prediction,
     input_data
 ):
-    record = {
-        "Date and Time": datetime.now().strftime(
-            "%Y-%m-%d %H:%M:%S"
-        ),
-        "Disease": disease,
-        "Predicted Class": prediction,
-        "Input Values": str(input_data)
-    }
+    """Save a prediction permanently in SQLite."""
 
-    st.session_state.prediction_history.append(record)
+    with sqlite3.connect(DATABASE_PATH) as connection:
+        connection.execute(
+            """
+            INSERT INTO prediction_history (
+                date_time,
+                disease,
+                predicted_class,
+                input_values
+            )
+            VALUES (?, ?, ?, ?)
+            """,
+            (
+                datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                disease,
+                prediction,
+                str(input_data)
+            )
+        )
 
+        connection.commit()
+
+
+def get_prediction_history():
+    """Retrieve all saved prediction records."""
+
+    with sqlite3.connect(DATABASE_PATH) as connection:
+        cursor = connection.execute(
+            """
+            SELECT
+                id,
+                date_time,
+                disease,
+                predicted_class,
+                input_values
+            FROM prediction_history
+            ORDER BY id DESC
+            """
+        )
+
+        columns = [
+            "ID",
+            "Date and Time",
+            "Disease",
+            "Predicted Class",
+            "Input Values"
+        ]
+
+        records = cursor.fetchall()
+
+    return pd.DataFrame(records, columns=columns)
+
+
+def clear_prediction_history():
+    """Delete all saved prediction records."""
+
+    with sqlite3.connect(DATABASE_PATH) as connection:
+        connection.execute(
+            "DELETE FROM prediction_history"
+        )
+
+        connection.commit()
+
+
+# Initialize database when the dashboard starts.
+initialize_prediction_database()
+
+   
 @st.cache_resource
 def load_heart_model():
     model_path = ROOT_DIR / "models" / "heart_logistic_regression_optimized.joblib"
@@ -617,18 +697,20 @@ elif page == "Breast Cancer Prediction":
 
 
 
+
 elif page == "Prediction History":
     st.title("🗂️ Prediction History")
     st.caption(
-        "View and download predictions recorded during this session."
+        "View and download prediction records permanently saved in SQLite."
     )
 
-    history = st.session_state.prediction_history
+    history_df = get_prediction_history()
 
-    if history:
-        history_df = pd.DataFrame(history)
-
-        st.metric("Total Predictions", len(history_df))
+    if not history_df.empty:
+        st.metric(
+            "Total Predictions",
+            len(history_df)
+        )
 
         st.dataframe(
             history_df,
@@ -636,7 +718,9 @@ elif page == "Prediction History":
             hide_index=True
         )
 
-        csv = history_df.to_csv(index=False).encode("utf-8")
+        csv = history_df.to_csv(
+            index=False
+        ).encode("utf-8")
 
         st.download_button(
             label="Download History as CSV",
@@ -646,11 +730,16 @@ elif page == "Prediction History":
         )
 
         if st.button("Clear Prediction History"):
-            st.session_state.prediction_history.clear()
+            clear_prediction_history()
+            st.success("Prediction history cleared successfully.")
             st.rerun()
 
     else:
-        st.info("No predictions recorded in this session yet.")
+        st.info(
+            "No predictions recorded yet. "
+            "Make a prediction to see it here."
+        )
+
 
 elif page == "Model Performance":
 
