@@ -17,6 +17,32 @@ st.set_page_config(
 )
 
 ROOT_DIR = Path(__file__).resolve().parent
+from datetime import datetime
+
+# --------------------------------------------------
+# PREDICTION HISTORY
+# --------------------------------------------------
+
+if "prediction_history" not in st.session_state:
+    st.session_state.prediction_history = []
+
+
+def save_prediction_history(
+    disease,
+    prediction,
+    input_data
+):
+    record = {
+        "Date and Time": datetime.now().strftime(
+            "%Y-%m-%d %H:%M:%S"
+        ),
+        "Disease": disease,
+        "Predicted Class": prediction,
+        "Input Values": str(input_data)
+    }
+
+    st.session_state.prediction_history.append(record)
+
 @st.cache_resource
 def load_heart_model():
     model_path = ROOT_DIR / "models" / "heart_logistic_regression_optimized.joblib"
@@ -64,6 +90,7 @@ page = st.sidebar.radio(
         "Heart Disease Prediction",
         "Diabetes Prediction",
         "Breast Cancer Prediction",
+        "Prediction History",
         "Model Performance",
         "Explainable AI (SHAP)"
     ]
@@ -238,6 +265,11 @@ elif page == "Heart Disease Prediction":
             )
 
             prediction = int(model.predict(input_df)[0])
+            save_prediction_history(
+                disease="Heart Disease",
+                prediction="Positive" if prediction == 1 else "Negative",
+                input_data=input_data
+            )
 
             st.divider()
             st.subheader("Prediction Result")
@@ -386,6 +418,11 @@ elif page == "Diabetes Prediction":
             )
 
             prediction = int(model.predict(input_df)[0])
+            save_prediction_history(
+                disease="Diabetes",
+                prediction="Positive" if prediction == 1 else "Negative",
+                input_data=input_data
+            )
 
             st.divider()
             st.subheader("Prediction Result")
@@ -525,6 +562,11 @@ elif page == "Breast Cancer Prediction":
             )
 
             prediction = int(model.predict(input_df)[0])
+            save_prediction_history(
+                disease="Breast Cancer",
+                prediction="Malignant" if prediction == 1 else "Benign",
+                input_data=input_data
+            )
 
             st.divider()
             st.subheader("Prediction Result")
@@ -574,6 +616,41 @@ elif page == "Breast Cancer Prediction":
         )
 
 
+
+elif page == "Prediction History":
+    st.title("🗂️ Prediction History")
+    st.caption(
+        "View and download predictions recorded during this session."
+    )
+
+    history = st.session_state.prediction_history
+
+    if history:
+        history_df = pd.DataFrame(history)
+
+        st.metric("Total Predictions", len(history_df))
+
+        st.dataframe(
+            history_df,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        csv = history_df.to_csv(index=False).encode("utf-8")
+
+        st.download_button(
+            label="Download History as CSV",
+            data=csv,
+            file_name="prediction_history.csv",
+            mime="text/csv"
+        )
+
+        if st.button("Clear Prediction History"):
+            st.session_state.prediction_history.clear()
+            st.rerun()
+
+    else:
+        st.info("No predictions recorded in this session yet.")
 
 elif page == "Model Performance":
 
